@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Large Clock</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --fg: #f4f6f8;
+      --muted: #8b939e;
+      --accent: #7dd3fc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+      overflow: hidden;
+      user-select: none;
+      cursor: default;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wrap {
+      text-align: center;
+      padding: 4vh 4vw;
+      width: 100%;
+    }
+    .time {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      font-weight: 200;
+      letter-spacing: 0.04em;
+      line-height: 0.9;
+      font-size: min(20vw, 32vh);
+      font-family: "SF Pro Display", "SF Mono", ui-monospace, Menlo, monospace;
+    }
+    .ampm {
+      font-size: 0.22em;
+      letter-spacing: 0.18em;
+      margin-left: 0.35em;
+      opacity: 0.5;
+      font-weight: 400;
+      vertical-align: 0.55em;
+    }
+    .date {
+      margin-top: 3.5vh;
+      font-size: min(3.6vw, 4.2vh);
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .hint {
+      position: fixed;
+      bottom: 2.2vh;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #3d444d;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    body.show-hint .hint { opacity: 1; }
+    .dot {
+      animation: pulse 1s steps(1) infinite;
+    }
+    @keyframes pulse {
+      50% { opacity: 0.15; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="time" id="time"></div>
+    <div class="date" id="date"></div>
+  </div>
+  <div class="hint">F fullscreen · T 12/24 · D date · S seconds · click anywhere</div>
+
+  <script>
+    const timeEl = document.getElementById("time");
+    const dateEl = document.getElementById("date");
+    const state = {
+      hour12: false,
+      showDate: true,
+      showSeconds: true,
+    };
+
+    function pad(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function tick() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = pad(now.getMinutes());
+      const seconds = pad(now.getSeconds());
+      let ampm = "";
+
+      if (state.hour12) {
+        ampm = hours >= 12 ? "PM" : "AM";
+        hours = hours % 12 || 12;
+      } else {
+        hours = pad(hours);
+      }
+
+      let html = hours + '<span class="dot">:</span>' + minutes;
+      if (state.showSeconds) {
+        html += '<span class="dot">:</span>' + seconds;
+      }
+      if (state.hour12) {
+        html += '<span class="ampm">' + ampm + "</span>";
+      }
+      timeEl.innerHTML = html;
+
+      if (state.showDate) {
+        dateEl.style.display = "";
+        dateEl.textContent = now.toLocaleDateString(undefined, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        });
+      } else {
+        dateEl.style.display = "none";
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "f") toggleFullscreen();
+      if (k === "t") { state.hour12 = !state.hour12; tick(); }
+      if (k === "d") { state.showDate = !state.showDate; tick(); }
+      if (k === "s") { state.showSeconds = !state.showSeconds; tick(); }
+      if (k === "escape" && document.fullscreenElement) document.exitFullscreen();
+    });
+
+    document.body.addEventListener("click", () => {
+      document.body.classList.add("show-hint");
+      setTimeout(() => document.body.classList.remove("show-hint"), 2500);
+    });
+
+    tick();
+    setInterval(tick, 250);
+  </script>
+</body>
+</html>
